@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -277,23 +279,25 @@ fun PairingScreen(client: HubClient, discovery: HubDiscovery, status: HubClient.
 @Composable
 private fun PinDisplay(pin: String) {
     val boxes = (0 until 6).map { index -> pin.getOrNull(index)?.toString() ?: "" }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        boxes.forEach { digit ->
-            Box(
-                Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (digit.isEmpty()) TvSurface else TvSurfaceHigh)
-                    .border(2.dp, if (digit.isEmpty()) Color(0xFF334155) else TvAccent, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    digit,
-                    fontSize = 26.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    color = TvAccent,
-                )
+    CompositionLocalProvider(LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            boxes.forEach { digit ->
+                Box(
+                    Modifier
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (digit.isEmpty()) TvSurface else TvSurfaceHigh)
+                        .border(2.dp, if (digit.isEmpty()) Color(0xFF334155) else TvAccent, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        digit,
+                        fontSize = 26.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        color = TvAccent,
+                    )
+                }
             }
         }
     }

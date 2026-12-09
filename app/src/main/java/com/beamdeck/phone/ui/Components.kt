@@ -20,6 +20,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -138,19 +141,21 @@ fun QrCode(data: String, size: Dp = 168.dp) {
 
 @Composable
 fun PinBadge(pin: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(BrandAccent.copy(alpha = 0.14f))
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-    ) {
-        Text(
-            text = pin,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 28.sp,
-            color = BrandAccent,
-        )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier
+                .clip(RoundedCornerShape(14.dp))
+                .background(BrandAccent.copy(alpha = 0.14f))
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = pin,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 28.sp,
+                color = BrandAccent,
+            )
+        }
     }
 }
 

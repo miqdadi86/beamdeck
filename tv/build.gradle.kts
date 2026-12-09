@@ -12,8 +12,8 @@ android {
         applicationId = "com.beamdeck.tv"
         minSdk = 22
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.0.8"
+        versionCode = 8
+        versionName = "1.0.9"
         resourceConfigurations += listOf("ar", "en")
     }
 
