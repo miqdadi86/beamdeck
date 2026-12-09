@@ -1,6 +1,7 @@
 package com.beamdeck.phone.net
 
 import android.content.Context
+import android.net.wifi.WifiManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.util.Log
@@ -15,11 +16,20 @@ class DiscoveryAdvertiser(
 ) {
 
     private val nsdManager = context.applicationContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
+    private val multicastLock = (context.applicationContext
+        .getSystemService(Context.WIFI_SERVICE) as? WifiManager)
+        ?.createMulticastLock("beamdeck-mdns-advertiser")
     private var listener: NsdManager.RegistrationListener? = null
 
     fun register() {
         val manager = nsdManager ?: return
         unregister()
+        try {
+            multicastLock?.setReferenceCounted(false)
+            multicastLock?.acquire()
+        } catch (e: Exception) {
+            Log.w(TAG, "multicast lock unavailable", e)
+        }
         val info = NsdServiceInfo().apply {
             serviceName = Discovery.serviceName(hubName)
             serviceType = Protocol.MDNS_SERVICE_TYPE
@@ -60,6 +70,10 @@ class DiscoveryAdvertiser(
             nsdManager?.unregisterService(current)
         } catch (e: Exception) {
             Log.w(TAG, "unregister failed", e)
+        }
+        try {
+            if (multicastLock?.isHeld == true) multicastLock.release()
+        } catch (_: Exception) {
         }
     }
 

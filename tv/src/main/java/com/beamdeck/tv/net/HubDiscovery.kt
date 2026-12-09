@@ -3,6 +3,7 @@ package com.beamdeck.tv.net
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
 import android.util.Log
 import com.beamdeck.core.Protocol
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,9 @@ class HubDiscovery(context: Context) {
     data class Hub(val name: String, val host: String, val port: Int)
 
     private val nsdManager = context.applicationContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
+    private val multicastLock = (context.applicationContext
+        .getSystemService(Context.WIFI_SERVICE) as? WifiManager)
+        ?.createMulticastLock("beamdeck-mdns-discovery")
     private val resolving: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
 
     private val _hubs = MutableStateFlow<List<Hub>>(emptyList())
@@ -25,6 +29,12 @@ class HubDiscovery(context: Context) {
     fun start() {
         val manager = nsdManager ?: return
         if (listener != null) return
+        try {
+            multicastLock?.setReferenceCounted(false)
+            multicastLock?.acquire()
+        } catch (e: Exception) {
+            Log.w(TAG, "multicast lock unavailable", e)
+        }
         val discovery = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) = Unit
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
@@ -57,6 +67,10 @@ class HubDiscovery(context: Context) {
         listener = null
         try {
             nsdManager?.stopServiceDiscovery(current)
+        } catch (_: Exception) {
+        }
+        try {
+            if (multicastLock?.isHeld == true) multicastLock.release()
         } catch (_: Exception) {
         }
     }
