@@ -14,3 +14,6 @@ tv/src/main/assets/
 keystore.properties
 *.jks
 *.keystore
+
+# local test artifacts
+tools/.cache/
