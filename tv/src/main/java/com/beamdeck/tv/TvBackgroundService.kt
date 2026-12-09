@@ -64,6 +64,13 @@ class TvBackgroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // A number of Android 5 TV launchers stop the app task and its service
+        // together unless it is explicitly scheduled again.
+        start(applicationContext, 1500L)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         discovery.stop()
         scope.cancel()
@@ -122,9 +129,15 @@ class TvBackgroundService : Service() {
         private const val NOTIFICATION_ID = 5201
         private const val RECONNECT_INTERVAL_MS = 5_000L
 
-        fun start(context: Context) {
+        fun start(context: Context, delayMs: Long = 0L) {
             val intent = Intent(context, TvBackgroundService::class.java)
-            ContextCompat.startForegroundService(context, intent)
+            if (delayMs <= 0L) {
+                ContextCompat.startForegroundService(context, intent)
+            } else {
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    runCatching { ContextCompat.startForegroundService(context, intent) }
+                }, delayMs)
+            }
         }
     }
 }
