@@ -505,6 +505,8 @@ fun VideoSurface(player: PlayerController, modifier: Modifier = Modifier) {
 }
 
 fun isImeEnabled(context: Context): Boolean {
-    val manager = context.getSystemService(InputMethodManager::class.java) ?: return false
+    @Suppress("DEPRECATION")
+    val manager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        ?: return false
     return manager.enabledInputMethodList.any { it.packageName == context.packageName }
 }

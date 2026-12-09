@@ -108,7 +108,11 @@ class RemoteAccessibilityService : AccessibilityService() {
     }
 
     private fun dispatch(gesture: GestureDescription) {
-        main.post { dispatchGesture(gesture, null, null) }
+        // dispatchGesture was added in Android 7.0. Older TVs still support
+        // keyboard/D-pad and accessibility-node actions, but not a mouse pad.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            main.post { dispatchGesture(gesture, null, null) }
+        }
     }
 
     // ------------------------------------------------------------------ keys
@@ -155,13 +159,15 @@ class RemoteAccessibilityService : AccessibilityService() {
     }
 
     private fun mediaKey(code: Int) {
-        val manager = getSystemService(AudioManager::class.java) ?: return
+        @Suppress("DEPRECATION")
+        val manager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         manager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
         manager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
 
     private fun adjustVolume(direction: Int) {
-        val manager = getSystemService(AudioManager::class.java) ?: return
+        @Suppress("DEPRECATION")
+        val manager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         manager.adjustStreamVolume(
             AudioManager.STREAM_MUSIC,
             direction,
@@ -170,7 +176,8 @@ class RemoteAccessibilityService : AccessibilityService() {
     }
 
     private fun toggleMute() {
-        val manager = getSystemService(AudioManager::class.java) ?: return
+        @Suppress("DEPRECATION")
+        val manager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         manager.adjustStreamVolume(
             AudioManager.STREAM_MUSIC,
             AudioManager.ADJUST_TOGGLE_MUTE,

@@ -1,6 +1,7 @@
 package com.beamdeck.tv.input
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -16,7 +17,8 @@ import android.view.WindowManager
  */
 class CursorOverlay(private val service: AccessibilityService) {
 
-    private val windowManager = service.getSystemService(WindowManager::class.java)
+    @Suppress("DEPRECATION")
+    private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val density = service.resources.displayMetrics.density
     private val sizePx = (20 * density).toInt().coerceAtLeast(20)
 
