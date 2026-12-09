@@ -163,7 +163,8 @@
   var params = new URLSearchParams(location.search);
   var wsProto = location.protocol === "https:" ? "wss" : "ws";
   var overrideHub = params.get("hub");
-  var WS_URL = (overrideHub ? overrideHub.replace(/\/$/, "") : wsProto + "://" + location.host) + "/ws";
+  var defaultWsHost = location.hostname + ":" + ((Number(location.port) || 8765) + 1);
+  var WS_URL = (overrideHub ? overrideHub.replace(/\/$/, "") : wsProto + "://" + defaultWsHost) + "/ws";
 
   var deviceId = localStorage.getItem("beamdeck.deviceId") || newDeviceId();
   localStorage.setItem("beamdeck.deviceId", deviceId);

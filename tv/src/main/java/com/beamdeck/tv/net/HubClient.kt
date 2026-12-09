@@ -77,11 +77,11 @@ class HubClient(
     private var socket: WebSocket? = null
     private var stateJob: Job? = null
     private var host: String = ""
-    private var port: Int = Protocol.DEFAULT_PORT
+    private var port: Int = Protocol.DEFAULT_CONTROL_PORT
     private var pendingPin: String? = null
 
     val lastHost: String? get() = prefs.getString("lastHost", null)
-    val lastPort: Int get() = prefs.getInt("lastPort", Protocol.DEFAULT_PORT)
+    val lastPort: Int get() = prefs.getInt("lastPort", Protocol.DEFAULT_CONTROL_PORT)
 
     // ------------------------------------------------------------------ link
 

@@ -129,7 +129,7 @@ class HubDiscovery(context: Context) {
                         }.getOrNull() ?: continue
                         if (json.optString("service") != "beamdeck") continue
                         val host = packet.address?.hostAddress ?: continue
-                        val port = json.optInt("port", Protocol.DEFAULT_PORT)
+                        val port = json.optInt("port", Protocol.DEFAULT_CONTROL_PORT)
                         val hub = Hub(json.optString("name", "BeamDeck"), host, port)
                         _hubs.value = _hubs.value.filterNot { it.host == host && it.port == port } + hub
                     }

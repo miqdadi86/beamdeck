@@ -79,9 +79,10 @@ class Hub private constructor(private val context: Context) {
         val currentPort = port.value
         localIp.value = NetInfo.localIpv4(context)
         return try {
+            val controlPort = currentPort + Protocol.CONTROL_PORT_OFFSET
             http = HubHttpServer(this, context, currentPort).also { it.start(SOCKET_READ_TIMEOUT, false) }
-            control.start(currentPort)
-            advertiser = DiscoveryAdvertiser(context, hubName.value, currentPort).also { it.register() }
+            control.start(controlPort)
+            advertiser = DiscoveryAdvertiser(context, hubName.value, controlPort).also { it.register() }
             running.value = true
             emit("تم تشغيل الخادم على المنفذ $currentPort")
             true

@@ -263,7 +263,7 @@ fun PairingScreen(client: HubClient, discovery: HubDiscovery, status: HubClient.
                 )
             }
             OutlinedButton(
-                onClick = { client.connect(manualHost.trim(), Protocol.DEFAULT_PORT, pin) },
+                onClick = { client.connect(manualHost.trim(), Protocol.DEFAULT_CONTROL_PORT, pin) },
                 enabled = pin.length == 6 && manualHost.count { it == '.' } == 3,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
