@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish APKs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build release-ready debug APKs
+        run: ./gradlew :app:assembleDebug :tv:assembleDebug
+
+      - name: Rename artifacts
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/beamdeck-phone-${{ github.ref_name }}.apk
+          cp tv/build/outputs/apk/debug/tv-debug.apk dist/beamdeck-tv-${{ github.ref_name }}.apk
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true
+          body: |
+            ملفات APK المرفقة مبنية من الوسم ${{ github.ref_name }}.
+
+            - `beamdeck-phone-*.apk` — تطبيق الهاتف.
+            - `beamdeck-tv-*.apk` — تطبيق أندرويد TV.

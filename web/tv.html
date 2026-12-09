@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0B1220" />
+<title>BeamDeck TV</title>
+<style>
+  :root {
+    --bg: #0B1220;
+    --surface: #131C2E;
+    --surface-2: #1E293B;
+    --accent: #38BDF8;
+    --text: #E2E8F0;
+    --muted: #94A3B8;
+    --danger: #F87171;
+    --ok: #4ADE80;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif;
+    overflow: hidden;
+  }
+  body { display: flex; flex-direction: column; }
+  header {
+    display: flex; align-items: center; gap: 14px; padding: 14px 26px;
+    background: linear-gradient(180deg, rgba(11,18,32,.95), rgba(11,18,32,.6));
+    position: relative; z-index: 5;
+  }
+  .logo { font-size: 26px; font-weight: 800; color: var(--accent); letter-spacing: .5px; }
+  .logo span { color: var(--text); font-weight: 600; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+    border-radius: 999px; background: var(--surface); font-size: 16px; color: var(--muted);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
+  .dot.on { background: var(--ok); }
+  main { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  video, canvas { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  canvas { display: none; }
+  video { display: none; }
+  .stage-active { display: block !important; }
+
+  /* pairing */
+  #pair {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 20%, rgba(56,189,248,.16), transparent 55%), var(--bg);
+    z-index: 20; padding: 24px;
+  }
+  .card {
+    width: min(560px, 92vw); background: var(--surface); border-radius: 28px; padding: 34px 30px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45); text-align: center;
+  }
+  .card h1 { margin: 0 0 6px; font-size: 30px; }
+  .card p { color: var(--muted); margin: 0 0 22px; font-size: 17px; line-height: 1.7; }
+  .pin-input {
+    width: 100%; font-size: 40px; letter-spacing: 14px; text-align: center; padding: 16px;
+    border-radius: 16px; border: 2px solid var(--surface-2); background: #0d1524; color: var(--accent);
+    font-family: ui-monospace, Menlo, monospace; outline: none; direction: ltr;
+  }
+  .pin-input:focus { border-color: var(--accent); }
+  button.primary {
+    margin-top: 18px; width: 100%; padding: 16px; border: 0; border-radius: 16px; cursor: pointer;
+    background: var(--accent); color: #04202E; font-size: 19px; font-weight: 800;
+  }
+  button.primary:disabled { opacity: .45; cursor: default; }
+  .error { color: var(--danger); margin-top: 12px; min-height: 22px; font-size: 15px; }
+  .hint { margin-top: 18px; font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .hint code { color: var(--accent); direction: ltr; display: inline-block; }
+
+  /* idle */
+  #idle { text-align: center; color: var(--muted); }
+  #idle h2 { color: var(--text); font-size: 30px; margin: 0 0 10px; }
+  #idle .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
+  #idle .tile { background: var(--surface); border-radius: 18px; padding: 18px; font-size: 15px; line-height: 1.7; }
+
+  /* hud */
+  #hud {
+    position: absolute; inset-inline: 0; bottom: 0; padding: 26px 34px 30px;
+    background: linear-gradient(0deg, rgba(0,0,0,.82), transparent);
+    display: none; z-index: 8; pointer-events: none;
+  }
+  #hud.on { display: block; }
+  #hud .title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  #hud .meta { display: flex; gap: 18px; color: var(--muted); font-size: 16px; }
+  .progress { height: 6px; border-radius: 3px; background: rgba(255,255,255,.16); margin-top: 14px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); }
+
+  #cursor {
+    position: fixed; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+    border: 3px solid #fff; background: rgba(56,189,248,.45); box-shadow: 0 0 18px rgba(56,189,248,.8);
+    pointer-events: none; z-index: 60; display: none; transition: transform .05s linear;
+  }
+  #toast {
+    position: fixed; top: 84px; left: 50%; transform: translateX(-50%);
+    background: rgba(19,28,46,.96); border: 1px solid var(--surface-2); color: var(--text);
+    padding: 12px 22px; border-radius: 14px; font-size: 17px; opacity: 0; transition: opacity .25s; z-index: 70;
+    pointer-events: none; max-width: 80vw;
+  }
+  #toast.on { opacity: 1; }
+  #screenoff { position: fixed; inset: 0; background: #000; z-index: 90; display: none; }
+  .focused { outline: 4px solid var(--accent) !important; outline-offset: 4px; border-radius: 10px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Beam<span>Deck</span></div>
+  <div class="spacer"></div>
+  <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">غير متصل</span></div>
+</header>
+
+<main>
+  <video id="video" playsinline preload="auto"></video>
+  <canvas id="mirror"></canvas>
+
+  <div id="idle">
+    <h2>جاهز للاستقبال</h2>
+    <p>افتح تطبيق BeamDeck على الهاتف وأرسل ملفاً أو رابط بث.</p>
+    <div class="grid">
+      <div class="tile">📁<br>ملفات وAPK</div>
+      <div class="tile">📺<br>بث مباشر</div>
+      <div class="tile">🖱️<br>ريموت كنترول</div>
+    </div>
+  </div>
+
+  <section id="pair">
+    <div class="card">
+      <h1 id="hubName">BeamDeck</h1>
+      <p>أدخل رمز الاقتران الظاهر على شاشة الهاتف</p>
+      <input id="pin" class="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" autocomplete="off" />
+      <button id="pairBtn" class="primary" disabled>اتصال</button>
+      <div class="error" id="pairError"></div>
+      <div class="hint">
+        يعمل هذا المتصفح مع أندرويد TV وSamsung Tizen وLG webOS وأي متصفح حديث.<br>
+        للتحكم الكامل بنظام التلفاز ثبّت تطبيق <code>BeamDeck TV</code>.
+      </div>
+    </div>
+  </section>
+
+  <div id="hud">
+    <div class="title" id="hudTitle">—</div>
+    <div class="meta">
+      <span id="hudTime" dir="ltr">00:00 / 00:00</span>
+      <span id="hudState"></span>
+    </div>
+    <div class="progress"><div id="hudProgress"></div></div>
+  </div>
+</main>
+
+<div id="cursor"></div>
+<div id="toast"></div>
+<div id="screenoff"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js" onerror="window.__noHls=true"></script>
+<script>
+(function () {
+  "use strict";
+
+  var params = new URLSearchParams(location.search);
+  var wsProto = location.protocol === "https:" ? "wss" : "ws";
+  var overrideHub = params.get("hub");
+  var WS_URL = (overrideHub ? overrideHub.replace(/\/$/, "") : wsProto + "://" + location.host) + "/ws";
+
+  var deviceId = localStorage.getItem("beamdeck.deviceId") || newDeviceId();
+  localStorage.setItem("beamdeck.deviceId", deviceId);
+  var token = localStorage.getItem("beamdeck.token") || "";
+  var hubName = localStorage.getItem("beamdeck.hubName") || "BeamDeck";
+
+  var socket = null;
+  var reconnectTimer = null;
+  var reconnectDelay = 1000;
+  var paired = false;
+
+  var video = document.getElementById("video");
+  var canvas = document.getElementById("mirror");
+  var ctx = canvas.getContext("2d");
+  var idle = document.getElementById("idle");
+  var pairView = document.getElementById("pair");
+  var pinInput = document.getElementById("pin");
+  var pairBtn = document.getElementById("pairBtn");
+  var pairError = document.getElementById("pairError");
+  var statusDot = document.getElementById("statusDot");
+  var statusText = document.getElementById("statusText");
+  var hud = document.getElementById("hud");
+  var hudTitle = document.getElementById("hudTitle");
+  var hudTime = document.getElementById("hudTime");
+  var hudState = document.getElementById("hudState");
+  var hudProgress = document.getElementById("hudProgress");
+  var cursor = document.getElementById("cursor");
+  var toastEl = document.getElementById("toast");
+  var screenOff = document.getElementById("screenoff");
+  var hubNameEl = document.getElementById("hubName");
+
+  var hls = null;
+  var mirroring = false;
+  var currentTitle = "";
+  var cursorX = window.innerWidth / 2;
+  var cursorY = window.innerHeight / 2;
+  var cursorTimer = null;
+  var hudTimer = null;
+
+  // ---------------------------------------------------------------- helpers
+  function newDeviceId() {
+    return "web-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove("on"); }, 2600);
+  }
+
+  function setStatus(text, online) {
+    statusText.textContent = text;
+    statusDot.classList.toggle("on", !!online);
+  }
+
+  function showStage(el) {
+    video.classList.remove("stage-active");
+    canvas.classList.remove("stage-active");
+    idle.classList.add("hidden");
+    if (el) el.classList.add("stage-active");
+  }
+
+  function showIdle() {
+    video.classList.remove("stage-active");
+    canvas.classList.remove("stage-active");
+    idle.classList.remove("hidden");
+    hud.classList.remove("on");
+    hudTitle.textContent = "";
+    hudTime.textContent = "00:00 / 00:00";
+    hudState.textContent = "";
+    hudProgress.style.width = "0%";
+    currentTitle = "";
+  }
+
+  function showHud(autoHide) {
+    hud.classList.add("on");
+    clearTimeout(hudTimer);
+    if (autoHide) {
+      hudTimer = setTimeout(function () { hud.classList.remove("on"); }, 5000);
+    }
+  }
+
+  function formatTime(seconds) {
+    if (!isFinite(seconds) || seconds <= 0) return "00:00";
+    var total = Math.floor(seconds);
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : pad(m) + ":" + pad(s);
+  }
+
+  function send(message) {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify(message));
+    }
+  }
+
+  // ---------------------------------------------------------------- socket
+  function connect(pin) {
+    if (socket) {
+      try { socket.close(); } catch (e) { }
+      socket = null;
+    }
+    clearTimeout(reconnectTimer);
+    setStatus("جارٍ الاتصال…", false);
+
+    socket = new WebSocket(WS_URL);
+
+    socket.onopen = function () {
+      send({
+        type: "hello",
+        role: "web",
+        deviceId: deviceId,
+        name: "متصفح التلفاز",
+        model: navigator.userAgent.slice(0, 80),
+        token: pin ? "" : token,
+        pin: pin || ""
+      });
+    };
+
+    socket.onmessage = function (event) {
+      if (typeof event.data !== "string") {
+        handleFrame(event.data);
+        return;
+      }
+      var message;
+      try { message = JSON.parse(event.data); } catch (e) { return; }
+      handleMessage(message);
+    };
+
+    socket.onclose = function () {
+      setStatus("انقطع الاتصال", false);
+      if (paired) scheduleReconnect();
+    };
+
+    socket.onerror = function () {
+      setStatus("تعذّر الاتصال", false);
+    };
+  }
+
+  function scheduleReconnect() {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(function () {
+      reconnectDelay = Math.min(reconnectDelay * 1.6, 15000);
+      connect(null);
+    }, reconnectDelay);
+  }
+
+  function handleMessage(message) {
+    switch (message.type) {
+      case "welcome":
+        paired = true;
+        reconnectDelay = 1000;
+        token = message.token || token;
+        hubName = message.hubName || hubName;
+        localStorage.setItem("beamdeck.token", token);
+        localStorage.setItem("beamdeck.hubName", hubName);
+        pairView.classList.add("hidden");
+        hubNameEl.textContent = hubName;
+        setStatus("متصل: " + hubName, true);
+        toast("تم الاتصال بـ " + hubName);
+        break;
+
+      case "rejected":
+        paired = false;
+        token = "";
+        localStorage.removeItem("beamdeck.token");
+        pairView.classList.remove("hidden");
+        pairError.textContent = message.message || "رمز الاقتران غير صحيح";
+        setStatus("بانتظار الاقتران", false);
+        break;
+
+      case "play":
+        playUrl(message);
+        break;
+
+      case "pause":
+        video.pause();
+        break;
+
+      case "resume":
+        video.play().catch(function () { });
+        break;
+
+      case "stop":
+        stopPlayback();
+        break;
+
+      case "seek":
+        if (isFinite(video.duration)) video.currentTime = (message.positionMs || 0) / 1000;
+        break;
+
+      case "volume":
+        video.volume = Math.max(0, Math.min(1, (message.level || 0) / 100));
+        break;
+
+      case "mute":
+        video.muted = !!message.muted;
+        break;
+
+      case "speed":
+        video.playbackRate = message.value || 1;
+        break;
+
+      case "open_file":
+        if (message.url) playUrl(message);
+        break;
+
+      case "install_apk":
+        toast("لتثبيت APK استخدم تطبيق BeamDeck TV على أندرويد TV");
+        break;
+
+      case "mirror_start":
+        startMirror(message.width, message.height);
+        break;
+
+      case "mirror_stop":
+        stopMirror();
+        break;
+
+      case "mouse":
+        handleMouse(message);
+        break;
+
+      case "key":
+        handleKey(message.key);
+        break;
+
+      case "text":
+        handleText(message.text || "");
+        break;
+
+      case "global":
+        handleGlobal(message.action);
+        break;
+
+      case "toast":
+        toast(message.text || "");
+        break;
+
+      case "ping":
+        send({ type: "pong" });
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------- playback
+  function playUrl(message) {
+    stopMirror();
+    currentTitle = message.title || "بث";
+    var url = message.url;
+    if (!url) return;
+
+    if (hls) {
+      try { hls.destroy(); } catch (e) { }
+      hls = null;
+    }
+    video.src = "";
+    video.load();
+
+    var isHls = /\.m3u8(\?|$)/i.test(url) || /mpegurl/i.test(message.mime || "");
+    if (isHls && window.Hls && window.Hls.isSupported()) {
+      hls = new window.Hls({ lowLatencyMode: true });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(window.Hls.Events.ERROR, function (_, data) {
+        if (data && data.fatal) toast("تعذّر تشغيل البث المباشر");
+      });
+    } else {
+      video.src = url;
+    }
+
+    if (message.startPositionMs) video.currentTime = message.startPositionMs / 1000;
+    video.play().catch(function () { });
+    showStage(video);
+    showHud(true);
+    hudTitle.textContent = currentTitle;
+  }
+
+  function stopPlayback() {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    if (hls) { try { hls.destroy(); } catch (e) { } hls = null; }
+    showIdle();
+  }
+
+  function startMirror() {
+    stopPlayback();
+    mirroring = true;
+    showStage(canvas);
+    showHud(false);
+    hudTitle.textContent = "بث شاشة الهاتف";
+    hudState.textContent = "مباشر";
+    hudTime.textContent = "";
+  }
+
+  function stopMirror() {
+    if (!mirroring) return;
+    mirroring = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    showIdle();
+  }
+
+  var decodeFailures = 0;
+
+  function handleFrame(data) {
+    if (!mirroring) startMirror();
+    var blob = data instanceof Blob ? data : new Blob([data]);
+    // Every frame starts with the 0xB1 magic byte, the rest is JPEG.
+    createImageBitmap(blob.slice(1)).then(function (bitmap) {
+      if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+      }
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close && bitmap.close();
+    }).catch(function () {
+      decodeFailures++;
+      if (decodeFailures === 5) toast("تعذّر عرض إطارات بث الشاشة");
+    });
+  }
+
+  // ---------------------------------------------------------------- mouse
+  function showCursor() {
+    cursor.style.display = "block";
+    cursor.style.transform = "translate(" + cursorX + "px," + cursorY + "px)";
+    clearTimeout(cursorTimer);
+    cursorTimer = setTimeout(function () { cursor.style.display = "none"; }, 4000);
+  }
+
+  function handleMouse(message) {
+    switch (message.action) {
+      case "move":
+        if (currentTitle || mirroring) showHud(true);
+        cursorX = Math.max(0, Math.min(window.innerWidth, cursorX + (message.dx || 0)));
+        cursorY = Math.max(0, Math.min(window.innerHeight, cursorY + (message.dy || 0)));
+        showCursor();
+        break;
+      case "tap":
+        clickAt(cursorX, cursorY);
+        break;
+      case "long_press":
+        clickAt(cursorX, cursorY, true);
+        break;
+      case "scroll":
+        window.scrollBy(0, (message.dy || 0) * 3);
+        break;
+      case "show":
+        showCursor();
+        break;
+      case "hide":
+        cursor.style.display = "none";
+        break;
+    }
+  }
+
+  function clickAt(x, y, longPress) {
+    var el = document.elementFromPoint(x, y);
+    if (!el) return;
+    if (el === video) { togglePlay(); return; }
+    var target = el.closest("button, a, input, [tabindex], [data-focusable]");
+    if (target) {
+      target.focus && target.focus();
+      target.click();
+      if (longPress && target.setAttribute) target.setAttribute("data-long", "1");
+    } else {
+      el.click && el.click();
+    }
+  }
+
+  // ------------------------------------------------------------- keyboard
+  function focusables() {
+    return Array.prototype.slice.call(
+      document.querySelectorAll("button, a[href], input, [tabindex]:not([tabindex='-1'])")
+    ).filter(function (el) {
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && !el.disabled;
+    });
+  }
+
+  function currentFocus() {
+    var active = document.activeElement;
+    if (active && active !== document.body && active !== pinInput) return active;
+    return null;
+  }
+
+  function moveFocus(direction) {
+    var items = focusables();
+    if (!items.length) return;
+    var active = currentFocus();
+    var fromX = active ? active.getBoundingClientRect().left : cursorX;
+    var fromY = active ? active.getBoundingClientRect().top : cursorY;
+    var best = null;
+    var bestScore = Infinity;
+    items.forEach(function (el) {
+      if (el === active) return;
+      var r = el.getBoundingClientRect();
+      var dx = r.left + r.width / 2 - fromX;
+      var dy = r.top + r.height / 2 - fromY;
+      var primary = direction === "left" ? -dx : direction === "right" ? dx : direction === "up" ? -dy : dy;
+      if (primary <= 4) return;
+      var secondary = (direction === "left" || direction === "right") ? Math.abs(dy) : Math.abs(dx);
+      var score = primary + secondary * 2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    });
+    if (active) active.classList.remove("focused");
+    if (best) {
+      best.focus();
+      best.classList.add("focused");
+      var rect = best.getBoundingClientRect();
+      cursorX = rect.left + rect.width / 2;
+      cursorY = rect.top + rect.height / 2;
+      showCursor();
+    }
+  }
+
+  function handleKey(key) {
+    switch (key) {
+      case "UP": moveFocus("up"); break;
+      case "DOWN": moveFocus("down"); break;
+      case "LEFT": moveFocus("left"); break;
+      case "RIGHT": moveFocus("right"); break;
+      case "ENTER": {
+        var active = currentFocus();
+        if (active) active.click();
+        else clickAt(cursorX, cursorY);
+        break;
+      }
+      case "BACK":
+        if (screenOff.style.display === "block") { screenOff.style.display = "none"; break; }
+        history.length > 1 ? history.back() : showIdle();
+        break;
+      case "HOME": showIdle(); break;
+      case "MENU": toast("القائمة الرئيسية"); break;
+      case "PLAY_PAUSE": togglePlay(); break;
+      case "VOLUME_UP": video.volume = Math.min(1, video.volume + 0.1); break;
+      case "VOLUME_DOWN": video.volume = Math.max(0, video.volume - 0.1); break;
+      case "MUTE": video.muted = !video.muted; break;
+      case "BACKSPACE": handleText("\b"); break;
+      case "TAB": moveFocus("down"); break;
+    }
+  }
+
+  function handleText(text) {
+    var active = document.activeElement;
+    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
+      if (text === "\b") {
+        active.value = active.value.slice(0, -1);
+      } else {
+        active.value += text;
+      }
+      active.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
+    var el = document.elementFromPoint(cursorX, cursorY);
+    if (el && el.tagName === "INPUT") {
+      el.focus();
+      el.value += text;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      toast("لا يوجد حقل نصي — استخدم تطبيق BeamDeck TV");
+    }
+  }
+
+  function handleGlobal(action) {
+    switch (action) {
+      case "back": handleKey("BACK"); break;
+      case "home": showIdle(); break;
+      case "recents": showIdle(); break;
+      case "notifications": toast("الإشعارات غير متاحة في المتصفح"); break;
+      case "quick_settings": toast("الإعدادات السريعة غير متاحة في المتصفح"); break;
+      case "screen_off": screenOff.style.display = "block"; break;
+      case "screen_on": screenOff.style.display = "none"; break;
+    }
+  }
+
+  function togglePlay() {
+    if (video.classList.contains("stage-active")) {
+      video.paused ? video.play().catch(function () { }) : video.pause();
+    }
+  }
+
+  // ---------------------------------------------------------- state report
+  function reportState() {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    var duration = isFinite(video.duration) ? video.duration * 1000 : 0;
+    send({
+      type: "state",
+      title: currentTitle,
+      playing: !video.paused && !video.ended,
+      positionMs: video.currentTime * 1000 || 0,
+      durationMs: duration,
+      buffering: video.readyState < 3 && !video.paused,
+      volume: Math.round(video.volume * 100),
+      muted: video.muted,
+      mirroring: mirroring
+    });
+  }
+
+  setInterval(reportState, 800);
+
+  video.addEventListener("timeupdate", function () {
+    hudTime.textContent = formatTime(video.currentTime) + " / " + formatTime(video.duration);
+    var percent = isFinite(video.duration) && video.duration > 0
+      ? (video.currentTime / video.duration) * 100 : 0;
+    hudProgress.style.width = percent + "%";
+  });
+
+  video.addEventListener("play", function () { hudState.textContent = "يعمل"; });
+  video.addEventListener("pause", function () { hudState.textContent = "متوقف مؤقتاً"; });
+  video.addEventListener("waiting", function () { hudState.textContent = "جارٍ التحميل…"; });
+  video.addEventListener("error", function () { toast("تعذّر تشغيل المحتوى"); });
+
+  // ------------------------------------------------------------- UI wiring
+  pinInput.addEventListener("input", function () {
+    pinInput.value = pinInput.value.replace(/\D/g, "").slice(0, 6);
+    pairBtn.disabled = pinInput.value.length !== 6;
+    pairError.textContent = "";
+  });
+
+  pairBtn.addEventListener("click", function () {
+    pairError.textContent = "";
+    connect(pinInput.value);
+  });
+
+  pinInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && pinInput.value.length === 6) pairBtn.click();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    var map = {
+      ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT",
+      Enter: "ENTER", Escape: "BACK", Backspace: "BACKSPACE"
+    };
+    if (map[event.key] && document.activeElement !== pinInput) {
+      event.preventDefault();
+      handleKey(map[event.key]);
+    }
+  });
+
+  document.addEventListener("mousemove", function (event) {
+    cursorX = event.clientX;
+    cursorY = event.clientY;
+  });
+
+  // ---------------------------------------------------------------- startup
+  hubNameEl.textContent = hubName;
+
+  fetch("/api/info")
+    .then(function (r) { return r.json(); })
+    .then(function (info) {
+      if (info && info.name) {
+        hubName = info.name;
+        hubNameEl.textContent = hubName;
+      }
+    })
+    .catch(function () { });
+
+  if (token) {
+    paired = true;
+    connect(null);
+  } else {
+    setStatus("بانتظار الاقتران", false);
+    pairInputFocus();
+  }
+
+  function pairInputFocus() {
+    setTimeout(function () { pinInput.focus(); }, 300);
+  }
+
+  window.addEventListener("beforeunload", function () {
+    if (socket) try { socket.close(); } catch (e) { }
+  });
+})();
+</script>
+</body>
+</html>

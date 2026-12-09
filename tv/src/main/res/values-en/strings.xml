@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BeamDeck TV</string>
+    <string name="accessibility_label">BeamDeck — remote control</string>
+    <string name="accessibility_description">Lets BeamDeck perform taps, swipes and text input on the screen while you control it from your phone. Nothing is sent to the internet.</string>
+    <string name="ime_label">BeamDeck Keyboard</string>
+</resources>

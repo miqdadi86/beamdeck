@@ -1,0 +1,3 @@
+-keep class com.beamdeck.core.** { *; }
+-dontwarn org.slf4j.**
+-dontwarn okhttp3.**

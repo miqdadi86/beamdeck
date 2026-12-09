@@ -1,0 +1,4 @@
+-keep class org.nanohttpd.** { *; }
+-keep class org.java_websocket.** { *; }
+-keep class com.beamdeck.core.** { *; }
+-dontwarn org.slf4j.**

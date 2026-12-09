@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0B1220" />
+<title>BeamDeck</title>
+<style>
+  :root { --bg:#0B1220; --surface:#131C2E; --accent:#38BDF8; --text:#E2E8F0; --muted:#94A3B8; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; min-height:100vh; background:
+      radial-gradient(circle at 20% 0%, rgba(56,189,248,.18), transparent 50%), var(--bg);
+    color: var(--text); font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", Arial, sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:32px;
+  }
+  .wrap { width:min(760px, 100%); }
+  h1 { font-size:56px; margin:0; color:var(--accent); letter-spacing:.5px; }
+  h1 span { color:var(--text); font-weight:600; }
+  .sub { color:var(--muted); font-size:20px; margin:12px 0 32px; line-height:1.8; }
+  .card { background:var(--surface); border-radius:26px; padding:32px; box-shadow:0 24px 60px rgba(0,0,0,.4); }
+  .card h2 { margin:0 0 8px; font-size:24px; }
+  .card p { color:var(--muted); margin:0 0 22px; line-height:1.8; }
+  a.button {
+    display:inline-block; background:var(--accent); color:#04202E; text-decoration:none;
+    padding:16px 34px; border-radius:16px; font-weight:800; font-size:20px;
+  }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:28px; }
+  .tile { background:#0f1828; border-radius:18px; padding:18px; color:var(--muted); font-size:15px; line-height:1.7; }
+  .tile b { display:block; color:var(--text); font-size:16px; margin-bottom:6px; }
+  .meta { margin-top:22px; color:var(--muted); font-size:14px; direction:ltr; text-align:left; }
+  code { color:var(--accent); }
+  @media (max-width: 640px) { h1 { font-size:40px; } .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Beam<span>Deck</span></h1>
+    <p class="sub">من هاتفك إلى أي شاشة: ملفات وAPK، بث مباشر، وبث لشاشة الهاتف مع تحكم كامل بلوحة اللمس ولوحة المفاتيح.</p>
+
+    <div class="card">
+      <h2>شاشة الاستقبال جاهزة</h2>
+      <p id="status">هذا الجهاز يستضيف جلسة BeamDeck. افتح صفحة الاستقبال على التلفاز ثم أدخل رمز الاقتران من الهاتف.</p>
+      <a class="button" href="/tv">افتح شاشة الاستقبال</a>
+
+      <div class="grid">
+        <div class="tile"><b>الملفات وAPK</b>أرسل أي ملف من الهاتف وليشغّل على الشاشة أو ليُثبَّت مباشرة.</div>
+        <div class="tile"><b>بث مباشر</b>روابط MP4 وHLS وDASH تعمل على مشغّل التلفاز أو المتصفح.</div>
+        <div class="tile"><b>ريموت كنترول</b>لوحة لمس ومؤشر على الشاشة، أزرار تنقل، ولوحة مفاتيح كاملة.</div>
+      </div>
+
+      <div class="meta" id="meta">hub: —</div>
+    </div>
+  </div>
+
+<script>
+  fetch('/api/info')
+    .then(function (r) { return r.json(); })
+    .then(function (info) {
+      document.getElementById('meta').textContent = 'hub: ' + info.name + ' · protocol ' + info.protocol + ' · port ' + info.port;
+      document.title = info.name + ' · BeamDeck';
+    })
+    .catch(function () { });
+</script>
+</body>
+</html>
