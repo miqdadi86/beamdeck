@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -100,6 +101,7 @@ fun PairingScreen(client: HubClient, discovery: HubDiscovery, status: HubClient.
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var manualHost by remember { mutableStateOf("") }
+    var showIpKeypad by remember { mutableStateOf(false) }
 
     LaunchedEffect(hubs) {
         if (host == null && hubs.isNotEmpty()) {
@@ -236,9 +238,35 @@ fun PairingScreen(client: HubClient, discovery: HubDiscovery, status: HubClient.
                 onValueChange = { manualHost = it.filter { char -> char.isDigit() || char == '.' } },
                 singleLine = true,
                 label = { Text("IP الهاتف مثل 192.168.1.20") },
+                readOnly = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { showIpKeypad = true },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) { Text("فتح لوحة أرقام IP", fontSize = 17.sp) }
+            if (showIpKeypad) {
+                AlertDialog(
+                    onDismissRequest = { showIpKeypad = false },
+                    title = { Text("أدخل عنوان IP الهاتف") },
+                    text = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(manualHost.ifBlank { "—" }, fontSize = 24.sp, color = TvAccent)
+                            Spacer(Modifier.height(10.dp))
+                            IpKeypad(
+                                onDigit = { if (manualHost.length < 15) manualHost += it },
+                                onDot = { if (manualHost.isNotEmpty() && manualHost.last() != '.') manualHost += '.' },
+                                onDelete = { manualHost = manualHost.dropLast(1) },
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = { showIpKeypad = false }) { Text("تم") }
+                    },
+                )
+            }
             OutlinedButton(
                 onClick = { client.connect(manualHost.trim(), Protocol.DEFAULT_PORT, pin) },
                 enabled = pin.length == 6 && manualHost.count { it == '.' } == 3,
@@ -289,6 +317,23 @@ private fun PinKeypad(onDigit: (Char) -> Unit, onDelete: () -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.size(76.dp))
+            KeypadButton("0") { onDigit('0') }
+            KeypadButton("⌫", onDelete)
+        }
+    }
+}
+
+@Composable
+private fun IpKeypad(onDigit: (Char) -> Unit, onDot: () -> Unit, onDelete: () -> Unit) {
+    val rows = listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { digit -> KeypadButton(digit.toString()) { onDigit(digit) } }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KeypadButton(".", onDot)
             KeypadButton("0") { onDigit('0') }
             KeypadButton("⌫", onDelete)
         }
