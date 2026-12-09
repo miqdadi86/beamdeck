@@ -37,6 +37,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -98,6 +99,7 @@ fun PairingScreen(client: HubClient, discovery: HubDiscovery, status: HubClient.
     var port by remember { mutableIntStateOf(Protocol.DEFAULT_PORT) }
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
+    var manualHost by remember { mutableStateOf("") }
 
     LaunchedEffect(hubs) {
         if (host == null && hubs.isNotEmpty()) {
@@ -225,6 +227,25 @@ fun PairingScreen(client: HubClient, discovery: HubDiscovery, status: HubClient.
                 Icon(Icons.Rounded.Link, contentDescription = null)
                 Spacer(Modifier.width(10.dp))
                 Text("اتصال", fontSize = 20.sp)
+            }
+            Spacer(Modifier.height(18.dp))
+            Text("إذا لم يظهر الهاتف تلقائيًا، أدخل عنوان IP", fontSize = 14.sp, color = TvMuted)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = manualHost,
+                onValueChange = { manualHost = it.filter { char -> char.isDigit() || char == '.' } },
+                singleLine = true,
+                label = { Text("IP الهاتف مثل 192.168.1.20") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { client.connect(manualHost.trim(), Protocol.DEFAULT_PORT, pin) },
+                enabled = pin.length == 6 && manualHost.count { it == '.' } == 3,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text("اتصال بعنوان IP", fontSize = 18.sp)
             }
         }
     }
