@@ -20,6 +20,7 @@ class DiscoveryAdvertiser(
         .getSystemService(Context.WIFI_SERVICE) as? WifiManager)
         ?.createMulticastLock("beamdeck-mdns-advertiser")
     private var listener: NsdManager.RegistrationListener? = null
+    private var udp: UdpDiscoveryAdvertiser? = null
 
     fun register() {
         val manager = nsdManager ?: return
@@ -55,6 +56,7 @@ class DiscoveryAdvertiser(
         } catch (e: Exception) {
             Log.w(TAG, "registerService failed", e)
         }
+        udp = UdpDiscoveryAdvertiser(hubName, port).also { it.start() }
     }
 
     fun updateName(newName: String) {
@@ -75,6 +77,8 @@ class DiscoveryAdvertiser(
             if (multicastLock?.isHeld == true) multicastLock.release()
         } catch (_: Exception) {
         }
+        udp?.stop()
+        udp = null
     }
 
     companion object {

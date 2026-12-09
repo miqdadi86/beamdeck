@@ -9,6 +9,9 @@ object Protocol {
     /** Default TCP port of the hub (the phone) HTTP + WebSocket server. */
     const val DEFAULT_PORT = 8765
 
+    /** UDP broadcast port used as a fallback when legacy TV NSD is unreliable. */
+    const val DISCOVERY_UDP_PORT = 8766
+
     /** WebSocket endpoint used by every receiver (Android TV app or browser). */
     const val WS_PATH = "/ws"
 

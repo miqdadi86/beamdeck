@@ -8,6 +8,10 @@ import android.util.Log
 import com.beamdeck.core.Protocol
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetSocketAddress
 import java.util.Collections
 
 /** Finds BeamDeck hubs advertised as `_beamdeck._tcp` on the local network. */
@@ -25,6 +29,8 @@ class HubDiscovery(context: Context) {
     val hubs = _hubs.asStateFlow()
 
     private var listener: NsdManager.DiscoveryListener? = null
+    private var udpSocket: DatagramSocket? = null
+    private var udpThread: Thread? = null
 
     fun start() {
         val manager = nsdManager ?: return
@@ -60,6 +66,7 @@ class HubDiscovery(context: Context) {
             Log.w(TAG, "discovery failed", e)
             listener = null
         }
+        startUdpFallback()
     }
 
     fun stop() {
@@ -73,6 +80,10 @@ class HubDiscovery(context: Context) {
             if (multicastLock?.isHeld == true) multicastLock.release()
         } catch (_: Exception) {
         }
+        udpThread?.interrupt()
+        udpThread = null
+        try { udpSocket?.close() } catch (_: Exception) { }
+        udpSocket = null
     }
 
     private fun resolve(info: NsdServiceInfo) {
@@ -99,6 +110,36 @@ class HubDiscovery(context: Context) {
     }
 
     private fun cleanName(raw: String): String = raw.removePrefix("BeamDeck - ").ifBlank { "BeamDeck" }
+
+    private fun startUdpFallback() {
+        if (udpThread != null) return
+        udpThread = Thread({
+            try {
+                DatagramSocket(null).also {
+                    it.reuseAddress = true
+                    it.bind(InetSocketAddress(Protocol.DISCOVERY_UDP_PORT))
+                    udpSocket = it
+                }.use { socket ->
+                    val buffer = ByteArray(1024)
+                    while (!Thread.currentThread().isInterrupted) {
+                        val packet = DatagramPacket(buffer, buffer.size)
+                        socket.receive(packet)
+                        val json = runCatching {
+                            JSONObject(String(packet.data, packet.offset, packet.length, Charsets.UTF_8))
+                        }.getOrNull() ?: continue
+                        if (json.optString("service") != "beamdeck") continue
+                        val host = packet.address?.hostAddress ?: continue
+                        val port = json.optInt("port", Protocol.DEFAULT_PORT)
+                        val hub = Hub(json.optString("name", "BeamDeck"), host, port)
+                        _hubs.value = _hubs.value.filterNot { it.host == host && it.port == port } + hub
+                    }
+                }
+            } catch (_: InterruptedException) {
+            } catch (e: Exception) {
+                if (listener != null) Log.w(TAG, "UDP discovery failed", e)
+            }
+        }, "beamdeck-udp-listener").also { it.isDaemon = true; it.start() }
+    }
 
     companion object {
         private const val TAG = "HubDiscovery"
