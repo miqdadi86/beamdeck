@@ -189,7 +189,8 @@ fun PairingScreen(client: HubClient, discovery: HubDiscovery, status: HubClient.
 
             Spacer(Modifier.weight(1f))
             Text(
-                "ملاحظة: فعّل خدمة إمكانية الوصول بعد الاتصال ليعمل الريموت والنقر. "
+                "يعمل الاستقبال والاتصال تلقائيًا في الخلفية بعد أول اقتران. "
+                    + "فعّل خدمة إمكانية الوصول ليعمل الريموت والنقر. "
                     + "يمكن أيضاً فتح صفحة الشاشة من متصفح التلفاز بدل هذا التطبيق.",
                 fontSize = 15.sp,
                 color = TvMuted,

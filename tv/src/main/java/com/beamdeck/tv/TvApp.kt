@@ -17,6 +17,7 @@ class TvApp : Application() {
         instance = this
         player = PlayerController.get(this)
         client = HubClient(this, player)
+        TvBackgroundService.start(this)
     }
 
     companion object {

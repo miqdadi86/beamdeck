@@ -4,4 +4,6 @@
     <string name="accessibility_label">BeamDeck — التحكم عن بُعد</string>
     <string name="accessibility_description">يسمح لتطبيق BeamDeck بتنفيذ لمسات وتمرير وإدخال نص على الشاشة عندما تتحكم بها من الهاتف. لا يتم إرسال أي بيانات إلى الإنترنت.</string>
     <string name="ime_label">لوحة مفاتيح BeamDeck</string>
+    <string name="background_receiver_channel">خدمة استقبال BeamDeck</string>
+    <string name="background_receiver_running">الاستقبال والريموت يعملان في الخلفية</string>
 </resources>
